@@ -1,0 +1,15 @@
+Channel,Sebelum GA,Sesudah GA (run terbaik),Dipilih di berapa run
+AF3,✓,✗,1/5
+F7,✓,✓,2/5
+F3,✓,✗,2/5
+FC5,✓,✗,0/5
+T7,✓,✓,3/5
+P7,✓,✓,4/5
+O1,✓,✓,4/5
+O2,✓,✗,0/5
+P8,✓,✓,4/5
+T8,✓,✗,0/5
+FC6,✓,✓,3/5
+F4,✓,✓,4/5
+F8,✓,✗,1/5
+AF4,✓,✓,5/5
