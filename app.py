@@ -4,6 +4,7 @@ Pipeline: UCI EEG Eye State -> preprocessing -> GA (seleksi channel) -> PSO (hyp
           -> LSTM -> Fuzzy Mamdani.
 Semua angka dibaca dari folder `artifacts/` (isi ZIP hasil notebook Colab).
 """
+import re
 import glob
 import html
 import os
@@ -56,7 +57,7 @@ def find_artifacts():
 
 ART, ART_SRC = find_artifacts()
 STATE_COLOR = {"Awake": "#10b981", "Transition": "#f59e0b", "Drowsiness Indication": "#ef4444"}
-STATE_ICON = {"Awake": "😊", "Transition": "😐", "Drowsiness Indication": "😴"}
+STATE_ICON = {"Awake": "", "Transition": "", "Drowsiness Indication": ""}
 PALETTE = ["#0f766e", "#6366f1", "#f59e0b", "#ef4444", "#0ea5e9", "#a855f7"]
 MODEL_FILES = {
     "A Baseline LSTM": "model_A_baseline.json",
@@ -69,7 +70,7 @@ ELECTRODES = {"AF3": (-.27, .78), "AF4": (.27, .78), "F7": (-.68, .52), "F8": (.
               "F4": (.36, .5), "FC5": (-.58, .22), "FC6": (.58, .22), "T7": (-.88, 0), "T8": (.88, 0),
               "P7": (-.68, -.52), "P8": (.68, -.52), "O1": (-.27, -.84), "O2": (.27, -.84)}
 
-st.set_page_config(page_title="EEG Eye-State Monitoring", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="EEG Eye-State Monitoring", layout="wide")
 
 # ----------------------------------------------------------------- gaya visual
 pio.templates["eeg"] = go.layout.Template(layout=dict(
@@ -144,7 +145,7 @@ def section(title, subtitle=""):
 def status_card(status, score):
     c = STATE_COLOR[status]
     st.markdown(f"<div class='status' style='background:linear-gradient(135deg,{c},{c}cc)'>"
-                f"<div class='s1'>Status saat ini</div><div class='s2'>{STATE_ICON[status]} {esc(status)}</div>"
+                f"<div class='s1'>Status saat ini</div><div class='s2'>{esc(status)}</div>"
                 f"<div class='s1' style='margin-top:6px'>Skor fuzzy {score:.1f} / 100</div></div>", unsafe_allow_html=True)
 
 
@@ -227,7 +228,7 @@ def explain(text, title="Penjelasan"):
     """Kotak penjelasan di bawah grafik/tabel. text boleh berisi **tebal**."""
     import re
     body = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(text)).replace("\n", "<br>")
-    st.markdown(f"<div class='exp'><div class='et'>💡 {esc(title)}</div>{body}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='exp'><div class='et'>{esc(title)}</div>{body}</div>", unsafe_allow_html=True)
 
 
 STATE_INFO = {
@@ -248,7 +249,7 @@ def state_cards():
     for col, (s, d) in zip(cols, STATE_INFO.items()):
         c = STATE_COLOR[s]
         col.markdown(
-            f"<div class='scard' style='border-top:6px solid {c}'><div class='sh' style='color:{c}'>{STATE_ICON[s]} {esc(s)}</div>"
+            f"<div class='scard' style='border-top:6px solid {c}'><div class='sh' style='color:{c}'>{esc(s)}</div>"
             f"<div class='sr'>Skor fuzzy <b>{d['rng']}</b></div><div class='sc'><b>Kapan:</b> {esc(d['cond'])}</div>"
             f"<div class='sa'>{esc(d['arti'])}</div></div>", unsafe_allow_html=True)
 
@@ -316,7 +317,7 @@ def channel_table(selected=None):
         area, side, loc, fn = CHANNEL_INFO[c]
         r = {"Channel": c, "Area otak": area, "Sisi": side, "Letak di kepala": loc, "Fungsi / yang ditangkap": fn}
         if selected is not None:
-            r = {"Status GA": "✅ dipakai" if c in selected else "❌ dieliminasi", **r}
+            r = {"Status GA": "dipakai" if c in selected else "dieliminasi", **r}
         rows.append(r)
     return pd.DataFrame(rows)
 
@@ -378,11 +379,11 @@ st.markdown("""<style>
           font-weight:700; margin-right:6px; }
 </style>""", unsafe_allow_html=True)
 
-st.sidebar.markdown("## 🧠 EEG Eye-State")
+st.sidebar.markdown("## EEG Eye-State")
 st.sidebar.caption("Kelompok 14 · GA + PSO + LSTM → keputusan Fuzzy")
-PAGES = ["🏠 Ringkasan", "① Data EEG", "② Seleksi Channel (GA)", "③ Eliminasi Channel", "④ Optimasi PSO · 4 Pemodelan",
-         "⑤ Uji Model", "⑥ Keputusan Fuzzy", "⑦ Monitoring"]
-page = st.sidebar.radio("Halaman", PAGES, label_visibility="collapsed").split(" ", 1)[1]
+PAGES = ["Ringkasan", "1. Data EEG", "2. Seleksi Channel (GA)", "3. Eliminasi Channel", "4. Optimasi PSO · 4 Pemodelan",
+         "5. Uji Model", "6. Keputusan Fuzzy", "7. Monitoring"]
+page = re.sub(r"^\d+\.\s*", "", st.sidebar.radio("Halaman", PAGES, label_visibility="collapsed"))
 st.sidebar.caption("Urutan mengikuti tahap pengujian: data → seleksi → eliminasi → optimasi → uji → keputusan fuzzy.")
 cfg = J("final_config.json")
 FINAL_NAME, FINAL_FILE, FINAL_CFG = final_choice()
@@ -399,8 +400,8 @@ with st.sidebar.expander("Status artefak", expanded=ART_SRC == "tidak ditemukan"
         st.caption("Isi repo yang terlihat oleh app: " + ", ".join(top))
     for f in ["final_model.keras", "final_config.json", "preprocessor.json", "eeg_eye_state.csv",
               *MODEL_FILES.values(), "model_E_fuzzy.json", "arch_comparison.csv", "arch_best_config.json"]:
-        st.write(("✅ " if (ART / f).exists() else "❌ ") + f)
-st.sidebar.caption("⚠️ Untuk riset/edukasi, bukan alat diagnosis medis.")
+        st.write(("[ada] " if (ART / f).exists() else "[tidak ada] ") + f)
+st.sidebar.caption("Untuk riset/edukasi, bukan alat diagnosis medis.")
 
 
 # ================================================================= RINGKASAN
@@ -410,8 +411,8 @@ if page == "Ringkasan":
          ["Dataset UCI EEG Eye State", "Kelompok 14"])
     st.markdown("<div class='pipe'>" + "<span class='arr'>→</span>".join(
         f"<span class='step'>{s}</span>" for s in
-        ["📥 Data EEG", "🧬 Seleksi channel (GA)", "✂️ Eliminasi channel", "🐝 PSO · 4 pemodelan LSTM",
-         "🧪 Uji model", "🎛️ Fuzzy · keputusan akhir"]) + "</div>", unsafe_allow_html=True)
+        ["Data EEG", "Seleksi channel (GA)", "Eliminasi channel", "PSO · 4 pemodelan LSTM",
+         "Uji model", "Fuzzy · keputusan akhir"]) + "</div>", unsafe_allow_html=True)
     explain("Sistem bekerja dua tahap. **Tahap machine learning** (GA → PSO → LSTM) menjawab pertanyaan dasar: "
             "pada setiap langkah waktu, berapa peluang mata tertutup (p_closed)? Label asli dataset hanya dua kelas, "
             "0 = mata terbuka dan 1 = mata tertutup.\n**Tahap keputusan** (Fuzzy Mamdani, paling akhir) menggabungkan "
@@ -462,7 +463,7 @@ if page == "Ringkasan":
 
 # ================================================================= DATA
 elif page == "Data EEG":
-    hero("① Data EEG", "Apa isi dataset, apa arti setiap channel, dan bagaimana data disiapkan.",
+    hero("1. Data EEG", "Apa isi dataset, apa arti setiap channel, dan bagaimana data disiapkan.",
          ["UCI EEG Eye State", "14 channel", "split kronologis 70/15/15"])
     df = dataset()
     if df is None:
@@ -558,7 +559,7 @@ elif page == "Data EEG":
 
 # ================================================================= SELEKSI (GA)
 elif page == "Seleksi Channel (GA)":
-    hero("② Seleksi Channel · Genetic Algorithm", "GA mencari kombinasi channel yang memberi F1 validasi tertinggi "
+    hero("2. Seleksi Channel · Genetic Algorithm", "GA mencari kombinasi channel yang memberi F1 validasi tertinggi "
          "dengan channel sesedikit mungkin.", ["kromosom 14 bit", "5 run independen"])
     explain("Setiap individu adalah kromosom 14 bit, satu bit per channel (urutan AF3, F7, F3, FC5, T7, P7, O1, O2, P8, T8, "
             "FC6, F4, F8, AF4); bit 1 = channel dipakai. Untuk menilai satu kromosom, LSTM kecil dilatih memakai channel "
@@ -593,7 +594,7 @@ elif page == "Seleksi Channel (GA)":
 
 # ================================================================= ELIMINASI
 elif page == "Eliminasi Channel":
-    hero("③ Eliminasi Channel", "Channel yang tidak dipilih GA dibuang; hanya channel terpilih yang masuk ke model.",
+    hero("3. Eliminasi Channel", "Channel yang tidak dipilih GA dibuang; hanya channel terpilih yang masuk ke model.",
          ["hasil run GA terbaik", "frekuensi 5 run"])
     ga = runs("ga_run_*.json")
     if not ga:
@@ -638,7 +639,7 @@ elif page == "Eliminasi Channel":
 
 # ================================================================= PSO 4 PEMODELAN
 elif page == "Optimasi PSO · 4 Pemodelan":
-    hero("④ Optimasi PSO · 4 Pemodelan LSTM", "PSO mencari hyperparameter terbaik untuk empat pemodelan LSTM, "
+    hero("4. Optimasi PSO · 4 Pemodelan LSTM", "PSO mencari hyperparameter terbaik untuk empat pemodelan LSTM, "
          "semuanya memakai channel hasil eliminasi.", ["LSTM", "Stacked LSTM", "BiLSTM", "CNN-LSTM"])
     explain("Setiap partikel PSO = satu set hyperparameter: **seq_len** (panjang jendela, 8–48 langkah), **units** "
             "(jumlah neuron LSTM, 8–128), **dropout** (0–0,5), dan **learning rate** (10⁻⁴–10⁻², dicari dalam log10). "
@@ -648,7 +649,7 @@ elif page == "Optimasi PSO · 4 Pemodelan":
     st.dataframe(pd.DataFrame([{"Pemodelan": n, "Susunan lapisan": s, "Cara kerja": c, "Kelebihan": k, "Kekurangan": w}
                                for n, s, c, k, w in ARCH_INFO.values()]), hide_index=True, width="stretch")
     p = ART / "arch_comparison.csv"
-    t1, t2 = st.tabs(["🐝 PSO pada 4 pemodelan", "PSO tahap awal: Model C dan D"])
+    t1, t2 = st.tabs(["PSO pada 4 pemodelan", "PSO tahap awal: Model C dan D"])
     with t1:
         if not p.exists():
             st.info("Hasil belum ada. Jalankan **Bagian 10b** di notebook Colab, lalu unggah file `arch_*` ke folder "
@@ -692,7 +693,7 @@ elif page == "Optimasi PSO · 4 Pemodelan":
 
 # ================================================================= UJI MODEL
 elif page == "Uji Model":
-    hero("⑤ Uji Model", "Semua model diuji pada data test yang sama; kelas positif = mata tertutup.",
+    hero("5. Uji Model", "Semua model diuji pada data test yang sama; kelas positif = mata tertutup.",
          ["Tahap 1: Model A–D", "Tahap 2: 4 pemodelan PSO", "5 seed"])
     explain("**Accuracy** = porsi prediksi benar. **Precision** = dari yang diprediksi tertutup, berapa yang benar tertutup. "
             "**Recall** = dari yang benar tertutup, berapa yang terdeteksi. **F1** = rata-rata harmonik precision dan "
@@ -776,7 +777,7 @@ elif page == "Uji Model":
 
 # ================================================================= FUZZY
 elif page == "Keputusan Fuzzy":
-    hero("⑥ Keputusan Fuzzy Mamdani", "Tahap akhir: keluaran LSTM diubah menjadi status Awake, Transition, atau "
+    hero("6. Keputusan Fuzzy Mamdani", "Tahap akhir: keluaran LSTM diubah menjadi status Awake, Transition, atau "
          "Drowsiness Indication.", ["AND = min", "implikasi = min", "agregasi = max", "defuzzifikasi = centroid"])
     explain("Model machine learning hanya menjawab 'mata terbuka atau tertutup'. Fuzzy diletakkan paling akhir karena "
             "berfungsi sebagai **pengambil keputusan**: ia tidak mengubah prediksi LSTM, tetapi menafsirkannya bersama "
@@ -868,7 +869,7 @@ elif page == "Keputusan Fuzzy":
 
 # ================================================================= MONITORING
 elif page == "Monitoring":
-    hero("⑦ Monitoring Eye-State", "Seluruh alur berjalan: LSTM memprediksi peluang mata tertutup, fuzzy mengambil keputusan.",
+    hero("7. Monitoring Eye-State", "Seluruh alur berjalan: LSTM memprediksi peluang mata tertutup, fuzzy mengambil keputusan.",
          ["Playback rekaman", FINAL_NAME])
     if not need(FINAL_FILE, "preprocessor.json"):
         st.stop()
@@ -918,7 +919,7 @@ elif page == "Monitoring":
     cpos, cplay = st.columns([5, 1])
     pos = cpos.slider("Posisi waktu (detik)", 0.0, float(out["t_sec"].iloc[-1]), float(out["t_sec"].iloc[-1]), 1 / FS)
     cplay.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-    play = cplay.button("▶ Putar", width="stretch")
+    play = cplay.button("Putar", width="stretch")
     live = st.empty()
 
     def render(i):
@@ -978,7 +979,7 @@ elif page == "Monitoring":
         explain(f"Model ini mencapai akurasi {accuracy_score(out.y, out.pred):.3f} dan F1 "
                 f"{f1_score(out.y, out.pred, zero_division=0):.3f} pada data yang dipilih. Tabel menunjukkan berapa langkah "
                 "masuk ke setiap status dan berapa persen di antaranya benar-benar mata tertutup.")
-    st.download_button("⬇ Unduh hasil (CSV)", out.to_csv(index=False), "hasil_monitoring.csv", "text/csv")
+    st.download_button("Unduh hasil (CSV)", out.to_csv(index=False), "hasil_monitoring.csv", "text/csv")
 
 st.markdown("<div class='foot'>EEG Eye-State Intelligent Monitoring · Kelompok 14 · "
             "GA + PSO + LSTM → keputusan Fuzzy Mamdani</div>", unsafe_allow_html=True)
